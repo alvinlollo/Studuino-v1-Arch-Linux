@@ -1,1 +1,2 @@
-fqbn: arduino:avr:pro:cpu=168MHz12
+default_fqbn: studuino:avr:studuino
+default_port: /dev/ttyUSB0
