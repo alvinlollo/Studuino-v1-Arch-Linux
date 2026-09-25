@@ -1,9 +1,15 @@
-#include <Arduino.h>
+#include <Studuino.h>
+#include <Clock.h> // Keep the complete smoke-test dependency set in clangd's database.
+
+Studuino board;
 
 void setup() {
-  // Add Studuino initialization here.
+  board.InitSensorPort(PORT_A0, PIDLED);
 }
 
 void loop() {
-  // Add Studuino code here.
+  board.LED(PORT_A0, ON);
+  board.Timer(1);
+  board.LED(PORT_A0, OFF);
+  board.Timer(1);
 }

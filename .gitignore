@@ -1,0 +1,7 @@
+# Generated editor and Arduino CLI files
+/compile_commands.json
+/.arduino/
+*.bin
+*.eep
+*.elf
+*.hex
