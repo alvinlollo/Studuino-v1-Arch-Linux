@@ -1,5 +1,5 @@
 return {
-  board = "arduino:avr:uno",
+  board = "studuino:avr:studuino",
   port = "/dev/ttyUSB0",
   baudrate = "115200",
 }
