@@ -2,7 +2,7 @@
   "Studuino Boilerplate": {
     "prefix": "studuino_boilerplate",
     "body": [
-      "#include <Arduino.h > // Basic header file",
+      "#include <Arduino.h> // Basic header file",
       "#include <Servo.h>",
       "// Servomotor header file",
       "#include <Wire.h>",
