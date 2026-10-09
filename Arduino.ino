@@ -5,6 +5,8 @@ Studuino board;
 
 void setup() {
   board.InitSensorPort(PORT_A0, PIDLED);
+  byte calib[] = { 100, 100 };
+  board.SetDCMotorCalibration(calib);
 }
 
 void loop() {
