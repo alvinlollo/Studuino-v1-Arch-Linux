@@ -16,6 +16,19 @@ This repository contains the Studuino hardware definition, the legacy Studuino l
 - Optional `picocom` serial-monitor support.
 - A LazyVim/Arduino-Nvim configuration template.
 
+## Libraries
+
+Custom or adapted libraries are located in the `/libraries/` directory. These include:
+- `ColorSensor`
+- `MPU6050`
+- `BusIOForStuduino`
+- `Clock`
+- `Servo`
+- `Adafruit_CircuitPlayground`
+- `IRremoteForStuduino`
+
+When creating new programs, ensure the header files for the components you are using are properly included in your sketches. Use the provided `studuino_boilerplate` snippet to get started quickly.
+
 ## Requirements
 
 - Arch Linux or another Linux distribution with `bash`.
