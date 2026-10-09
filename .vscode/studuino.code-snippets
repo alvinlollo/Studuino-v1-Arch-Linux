@@ -65,8 +65,8 @@
   },
   "DCMotorTravelDistance": {
     "prefix": "MoveCm",
-    "body": "// Distance = ${1:30}cm, Speed = ${2:speedVar}\nboard.Move(${3:FORWARD}, ${4:POWER}, (#${1:30}*${2:speedVar}), ${5:COAST});",
-    "description": "Moves DC motor for a distance in cm (using #cm*Variable syntax)"
+    "body": "// Distance = ${1:30}cm, Speed = ${2:speedVar} (ms/cm)\nboard.Move(${3:FORWARD}, ${4:POWER}, (#${1:30}*${2:speedVar}), ${5:COAST});",
+    "description": "Moves DC motor for a distance in cm (using #cm*Variable syntax, ensure speedVar is ms/cm)"
   },
   "SetDCMotorCalibration": {
     "prefix": "SetDCMotorCalibration",
