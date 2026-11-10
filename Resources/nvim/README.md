@@ -21,6 +21,13 @@ This directory contains the Neovim configuration for Arduino development, using 
 | `<Leader>mp` | `:InoSelectPort` | Select Arduino port |
 | `<Leader>mr` | `:InoUploadReset` | Upload with manual reset (UNO R4 WiFi) |
 
+The plugin specification overrides `:InoUploadReset`. Upstream `commands.upload_reset`
+calls the non-existent `utils.append_to_buffer` with undefined `buf`/`win`/`opts`
+globals, which raises `attempt to call field 'append_to_buffer' (a nil value)`, and it
+resets the port with the BSD `stty -f` flag instead of the Linux `-F`. The override is
+applied before `setup()`, because `setup()` registers the user command with the function
+value it sees at that moment. Remove it once upstream is fixed.
+
 ## Board Configuration
 
 Edit `.arduino_config.lua` to set your board, port, and baudrate:
