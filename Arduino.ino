@@ -11,6 +11,11 @@ void setup() {
   board.InitSensorPort(PORT_A0, PIDLED);
   byte calib[] = { M1_CALIB, M2_CALIB };
   board.SetDCMotorCalibration(calib);
+  // M2 drives pins 7/8 and D8 is pin 8. InitDCMotorPort(PORT_M2) detaches the
+  // D8 servo, so the servo must be attached after both DC motor ports.
+  board.InitDCMotorPort(PORT_M1);
+  board.InitDCMotorPort(PORT_M2);
+  board.InitServomotorPort(PORT_D8);
 }
 
 void loop() {
