@@ -1,68 +1,124 @@
 #include <Studuino.h>
 #include <Clock.h> // Keep the complete smoke-test dependency set in clangd's database.
 
-// DC Motor Calibration (0-100). 03-11-2026.bpd3 had M1 at 92 and M2 at 80.
-#define M1_CALIB 96
-#define M2_CALIB 99
+// ------------------- Notes -------------------
+// The * 1000UL converts seconds to milliseconds, because Arduino's delay() takes milliseconds.
+// 1000UL is an unsigned long constant, so the product stays in integer range.
+// Block durations are in seconds;
+// delay(4.8 * 1000UL) waits 4800 ms.
+// ------------------- Notes -------------------
 
-// Block-environment motor power (0-100) to library pace (0-255).
+
+// Block-environment motor power (0-100) to library pace (0-255). The generator
+// emits DCMPWR(...), which is not defined in this repo's Studuino.h.
 #define DCMPWR(power) ((byte)((power) * 255 / 100))
+
+// 11-17-2026.bpd3 calibration, as emitted by the block environment.
+char SvCalibrationData[] = { 0, 0, 0, 0, 9, 0, 0, 0 };
+byte DCCalibrationData[] = { 100, 100 };
+float BatteryDelay = 0;
 
 Studuino board;
 
-void setMotorPower(byte m1, byte m2) {
-  board.DCMotorPower(PORT_M2, DCMPWR(m2));
-  board.DCMotorPower(PORT_M1, DCMPWR(m1));
+// Variable declarations for functions that are defined later in the file.
+void artecRobotMain();
+void _func_Package1();
+void _func_ForwardBack(float arg_TravelDelay);
+void _func_LongForward();
+
+void artecRobotSetup() {
+  board.SetServomotorCalibration(SvCalibrationData);
+  board.SetDCMotorCalibration(DCCalibrationData);
+  // Generator: InitServomotorsForScratch3Block(PORT_D12). Local equivalent.
+  board.InitServomotorPort(PORT_D12);
+  board.InitDCMotorPort(PORT_M1);
+  board.InitDCMotorPort(PORT_M2);
 }
 
-void setMotorRotation(byte rotation) {
-  board.DCMotorControl(PORT_M1, rotation);
-  board.DCMotorControl(PORT_M2, rotation);
+void _func_Package1() {
+  board.DCMotorPower(PORT_M1, DCMPWR(95));
+  board.DCMotorPower(PORT_M2, DCMPWR(100));
+  board.DCMotorControl(PORT_M1, NORMAL);
+  board.DCMotorControl(PORT_M2, NORMAL);
+  delay((4.8 + BatteryDelay) * 1000UL);
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
+  board.DCMotorControl(PORT_M1, REVERSE);
+  board.DCMotorControl(PORT_M2, REVERSE);
+  delay((0.9 + BatteryDelay) * 1000UL);
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
+  // Generator: Servomotor(PORT_D12, SVRANGE(129)). Local Servomotor() clamps 0-180.
+  board.Servomotor(PORT_D12, 129);
+  delay(0.9 * 1000UL);
+  board.DCMotorPower(PORT_M2, DCMPWR(45));
+  board.DCMotorPower(PORT_M1, DCMPWR(50));
+  board.DCMotorControl(PORT_M1, NORMAL);
+  board.DCMotorControl(PORT_M2, NORMAL);
+  delay((1.6 + BatteryDelay) * 1000UL);
+  board.DCMotorPower(PORT_M1, DCMPWR(100));
+  board.DCMotorPower(PORT_M2, DCMPWR(94.8));
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
+  board.DCMotorControl(PORT_M1, REVERSE);
+  board.DCMotorControl(PORT_M2, REVERSE);
+  delay((4 + BatteryDelay) * 1000UL);
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
 }
 
-// Servomotor 90 degrees stright
-// Servomotor 135 is tight fit for the block to be pushed in the right direction.
+void _func_ForwardBack(float arg_TravelDelay) {
+  board.DCMotorPower(PORT_M1, DCMPWR(95));
+  board.DCMotorPower(PORT_M2, DCMPWR(100));
+  board.DCMotorControl(PORT_M1, NORMAL);
+  board.DCMotorControl(PORT_M2, NORMAL);
+  delay((arg_TravelDelay + BatteryDelay) * 1000UL);
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
+  delay(1 * 1000UL);
+  board.DCMotorControl(PORT_M1, REVERSE);
+  board.DCMotorControl(PORT_M2, REVERSE);
+  delay((arg_TravelDelay - 0.5 + BatteryDelay) * 1000UL);
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
+}
 
-// Main script of 03-11-2026.bpd3, block for block.
-void runRoute() {
-  board.Servomotor(PORT_D12, 90);
-  board.Timer(4); // Setup at the starting line
+void _func_LongForward() {
+  board.DCMotorPower(PORT_M1, DCMPWR(94.6));
+  board.DCMotorPower(PORT_M2, DCMPWR(100));
+  board.DCMotorControl(PORT_M1, NORMAL);
+  board.DCMotorControl(PORT_M2, NORMAL);
+  delay((5.3 + BatteryDelay) * 1000UL);
+  board.DCMotorPower(PORT_M1, DCMPWR(100));
+  board.DCMotorPower(PORT_M2, DCMPWR(96));
+  delay((1.4 + BatteryDelay) * 1000UL);
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
+  delay(1 * 1000UL);
+  board.DCMotorControl(PORT_M1, REVERSE);
+  board.DCMotorControl(PORT_M2, REVERSE);
+  delay((6.2 + BatteryDelay) * 1000UL);
+  board.DCMotorControl(PORT_M1, BRAKE);
+  board.DCMotorControl(PORT_M2, BRAKE);
+}
 
-  setMotorPower(100, 100);
-  setMotorRotation(NORMAL);
-  board.Timer(4.8);
-
-  //
-  // setMotorRotation(REVERSE);
-  // board.Timer(0.7); // Plan perfect up to here
-  // setMotorRotation(BRAKE);
-  //
-  // board.Servomotor(PORT_D12, 135); // 135 degrees for tight fit
-  // board.Timer(1);
-  //
-  // setMotorPower(50, 45);
-  // setMotorRotation(NORMAL);
-  // board.Timer(2);
-  // setMotorRotation(BRAKE);
-  //
-  // setMotorRotation(REVERSE);
-  // board.Timer(0.5);
-  // The block program ends here with no stop block: both motors keep reversing.
+void artecRobotMain() {
+  board.DCMotorPower(PORT_M1, DCMPWR(90));
+  delay(6 * 1000UL);
+  _func_Package1();
+  delay(3 * 1000UL);
+  _func_ForwardBack(3.4);
+  delay(3 * 1000UL);
+  _func_ForwardBack(4.3);
+  delay(3 * 1000UL);
+  _func_LongForward();
 }
 
 void setup() {
-  board.InitSensorPort(PORT_A0, PIDLED);
-  byte calib[] = { M1_CALIB, M2_CALIB };
-  board.SetDCMotorCalibration(calib);
-  board.InitDCMotorPort(PORT_M1);
-  board.InitDCMotorPort(PORT_M2);
-  board.InitServomotorPort(PORT_D12);
-  runRoute();
+  artecRobotSetup();
+  artecRobotMain();
 }
 
 void loop() {
-  board.LED(PORT_A0, ON);
-  board.Timer(1);
-  board.LED(PORT_A0, OFF);
-  board.Timer(1);
+  // The route is one-shot; the robot idles after artecRobotMain() returns.
 }
