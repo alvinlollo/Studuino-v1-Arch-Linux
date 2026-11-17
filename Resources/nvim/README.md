@@ -28,6 +28,18 @@ resets the port with the BSD `stty -f` flag instead of the Linux `-F`. The overr
 applied before `setup()`, because `setup()` registers the user command with the function
 value it sees at that moment. Remove it once upstream is fixed.
 
+The specification also closes the plugin's output window (`:InoCheck`, `:InoUpload`,
+`:InoUploadReset`, `:InoStatus`, `:InoList`, ...) by itself once the command has finished
+and 10 seconds have passed without new output. Press `<CR>` in the window to close it
+sooner, or change `DISMISS_MS` in `arduino.lua` to adjust the delay. The serial monitor
+(`:InoMonitor`) is not affected.
+
+A command that is still running keeps its own window open, so a stuck upload stays
+visible until you press `<CR>`. It does not hold later windows: `avrdude` never exits
+when the board is unplugged mid-upload, and that leftover job is ignored as soon as any
+other output is shown. Leftovers keep their `/dev/ttyUSB*` name reserved, so the board
+reappears under the next number; `pkill -x avrdude` frees them.
+
 ## Board Configuration
 
 Edit `.arduino_config.lua` to set your board, port, and baudrate:
