@@ -14,7 +14,9 @@
 #define DCMPWR(power) ((byte)((power) * 255 / 100))
 
 // 11-17-2026.bpd3 calibration, as emitted by the block environment.
-char SvCalibrationData[] = { 0, 0, 0, 0, 9, 0, 0, 0 };
+// Index 4 is D9, so the 9 applies to D9 (unused here); D12 (index 7) is 0.
+char SvCalibrationData[] = { 0, 0, 0, 0, 9, 0, 0, 0 }; // D2, D4, D7, D8, D9, D10, D11, D12.
+// DCCalibrationData: DC motor rates in port order M1, M2 (0-100).
 byte DCCalibrationData[] = { 100, 100 };
 float BatteryDelay = 0;
 
