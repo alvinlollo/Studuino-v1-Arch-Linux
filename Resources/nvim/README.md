@@ -30,7 +30,7 @@ value it sees at that moment. Remove it once upstream is fixed.
 
 The specification also closes the plugin's output window (`:InoCheck`, `:InoUpload`,
 `:InoUploadReset`, `:InoStatus`, `:InoList`, ...) by itself once the command has finished
-and 10 seconds have passed without new output. Press `<CR>` in the window to close it
+and 5 seconds have passed without new output. Press `<CR>` in the window to close it
 sooner, or change `DISMISS_MS` in `arduino.lua` to adjust the delay. The serial monitor
 (`:InoMonitor`) is not affected.
 
