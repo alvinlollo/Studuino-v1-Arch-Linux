@@ -35,7 +35,7 @@ return {
     -- `:InoList`, ...) goes through `gui.show_in_floating_window`. Close it once the
     -- command has finished and printed nothing for DISMISS_MS. <CR> still closes it
     -- immediately.
-    local DISMISS_MS = 10000
+    local DISMISS_MS = 5000
     local show_in_floating_window = gui.show_in_floating_window
     local dismiss_timer = assert(uv.new_timer())
     local output_win
