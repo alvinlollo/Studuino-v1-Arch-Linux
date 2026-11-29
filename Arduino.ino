@@ -90,10 +90,10 @@ void _func_LongForward() { // Offset to the right slightly irl
   board.DCMotorPower(PORT_M2, DCMPWR(100));
   board.DCMotorControl(PORT_M1, NORMAL);
   board.DCMotorControl(PORT_M2, NORMAL);
-  delay((5.25 + BatteryDelay) * 1000UL);
+  delay((5.2 + BatteryDelay) * 1000UL);
   board.DCMotorPower(PORT_M1, DCMPWR(99));
-  board.DCMotorPower(PORT_M2, DCMPWR(90));
-  delay((1.182 + BatteryDelay) * 1000UL); // Delivered
+  board.DCMotorPower(PORT_M2, DCMPWR(93));
+  delay((1.22 + BatteryDelay) * 1000UL); // Delivered
   board.DCMotorControl(PORT_M1, BRAKE);
   board.DCMotorControl(PORT_M2, BRAKE);
   delay(1 * 1000UL);
