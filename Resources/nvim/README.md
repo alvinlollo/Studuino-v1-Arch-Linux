@@ -40,6 +40,13 @@ when the board is unplugged mid-upload, and that leftover job is ignored as soon
 other output is shown. Leftovers keep their `/dev/ttyUSB*` name reserved, so the board
 reappears under the next number; `pkill -x avrdude` frees them.
 
+`:InoCheck`, `:InoUpload`, `:InoUploadSlow`, `:InoUploadReset` and `:InoDebugUpload`
+write the modified buffers of the sketch directory first, since `arduino-cli` reads the
+sketch from disk, and open with `--- Wrote sketch to disk ---` or `--- Sketch already
+saved ---`. Buffers of other directories are never written. The commands take the sketch
+directory from the current window, so one started while the output window has focus now
+falls back to a window showing a file instead of compiling the working directory.
+
 ## Board Configuration
 
 Edit `.arduino_config.lua` to set your board, port, and baudrate:

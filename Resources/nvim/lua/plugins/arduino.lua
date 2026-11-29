@@ -76,6 +76,24 @@ return {
       output_win = nil
     end)
 
+    -- The plugin appends to a fresh scratch buffer, whose first line is empty, so the
+    -- output starts with a blank line. Drop it and shrink the window by that line.
+    local function drop_leading_blank()
+      if not (output_win and vim.api.nvim_win_is_valid(output_win)) then
+        return
+      end
+      local buf = vim.api.nvim_win_get_buf(output_win)
+      local count = vim.api.nvim_buf_line_count(buf)
+      if count < 2 or vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] ~= "" then
+        return
+      end
+      vim.api.nvim_buf_set_lines(buf, 0, 1, false, {})
+      local win_opts = vim.api.nvim_win_get_config(output_win)
+      win_opts.height = math.min(count - 1, vim.o.lines - 2)
+      win_opts.row = vim.o.lines - win_opts.height - 2
+      vim.api.nvim_win_set_config(output_win, win_opts)
+    end
+
     gui.show_in_floating_window = function(data, win_opts)
       for _, id in ipairs(holding) do
         stale[id] = true
@@ -88,6 +106,7 @@ return {
         -- The plugin enters the window it has just created.
         output_win = vim.api.nvim_get_current_win()
       end
+      drop_leading_blank()
       dismiss_timer:start(DISMISS_MS, 0, dismiss)
     end
 
@@ -135,6 +154,87 @@ return {
           end,
         })
       end, 2000)
+    end
+
+    -- `arduino-cli` reads the sketch from disk, so write the modified buffers of the
+    -- sketch directory before compiling or uploading. Buffers of other directories are
+    -- left alone. `:InoCheck` calls `commands.compile` through the table, so wrapping
+    -- the table entries covers it too.
+    local function write_sketch_buffers(dir)
+      local wrote = false
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        local name = vim.api.nvim_buf_get_name(buf)
+        if
+          vim.api.nvim_buf_is_loaded(buf)
+          and vim.bo[buf].modified
+          and vim.bo[buf].buftype == ""
+          and not vim.bo[buf].readonly
+          and name ~= ""
+          and vim.fs.dirname(name) == dir
+        then
+          local ok, err = pcall(vim.api.nvim_buf_call, buf, function()
+            vim.cmd("silent write")
+          end)
+          if ok then
+            wrote = true
+          else
+            gui.show_in_floating_window({ "Error: could not write " .. name .. ": " .. tostring(err) })
+          end
+        end
+      end
+      gui.show_in_floating_window({
+        wrote and "--- Wrote sketch to disk ---" or "--- Sketch already saved ---",
+      })
+    end
+
+    -- The commands take the sketch directory from `%`, so the output window's scratch
+    -- buffer must not be the current one: that happens when a command runs while the
+    -- previous window still has focus, and it would compile the working directory.
+    local function sketch_window()
+      local win = vim.api.nvim_get_current_win()
+      local function usable(w)
+        local buf = vim.api.nvim_win_get_buf(w)
+        return vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= ""
+      end
+      if usable(win) then
+        return win
+      end
+      for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_config(w).relative == "" and usable(w) then
+          return w
+        end
+      end
+      return nil
+    end
+
+    -- `upload` calls `compile` through the table, so only the outermost wrapper writes
+    -- and reports; otherwise the message appears twice.
+    local wrapping = false
+
+    for _, name in ipairs({ "compile", "upload", "upload_slow", "upload_reset", "upload_debug" }) do
+      local command = commands[name]
+      commands[name] = function(...)
+        if wrapping then
+          return command(...)
+        end
+        local win = sketch_window()
+        if not win then
+          gui.show_in_floating_window({ "Error: no sketch window to compile from" })
+          return
+        end
+        vim.api.nvim_set_current_win(win)
+        write_sketch_buffers(vim.fn.expand("%:p:h"))
+        if vim.api.nvim_win_is_valid(win) then
+          vim.api.nvim_set_current_win(win)
+        end
+        wrapping = true
+        local ok, result = pcall(command, ...)
+        wrapping = false
+        if not ok then
+          error(result, 0)
+        end
+        return result
+      end
     end
 
     require("Arduino-Nvim").setup(opts)
