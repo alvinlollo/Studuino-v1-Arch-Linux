@@ -42,7 +42,7 @@ void _func_Package1() {
   board.DCMotorPower(PORT_M2, DCMPWR(100));
   board.DCMotorControl(PORT_M1, NORMAL);
   board.DCMotorControl(PORT_M2, NORMAL);
-  delay((4.8 + BatteryDelay) * 1000UL);
+  delay((4.5 + BatteryDelay) * 1000UL);
   board.DCMotorControl(PORT_M1, BRAKE);
   board.DCMotorControl(PORT_M2, BRAKE);
   board.DCMotorControl(PORT_M1, REVERSE);
@@ -80,20 +80,20 @@ void _func_ForwardBack(float arg_TravelDelay) {
   delay(1 * 1000UL);
   board.DCMotorControl(PORT_M1, REVERSE);
   board.DCMotorControl(PORT_M2, REVERSE);
-  delay((arg_TravelDelay - 0.5 + BatteryDelay) * 1000UL);
+  delay((arg_TravelDelay + 0.5 + BatteryDelay) * 1000UL);
   board.DCMotorControl(PORT_M1, BRAKE);
   board.DCMotorControl(PORT_M2, BRAKE);
 }
 
 void _func_LongForward() { // Offset to the left slightly irl
-  board.DCMotorPower(PORT_M1, DCMPWR(88));
+  board.DCMotorPower(PORT_M1, DCMPWR(90));
   board.DCMotorPower(PORT_M2, DCMPWR(100));
   board.DCMotorControl(PORT_M1, NORMAL);
   board.DCMotorControl(PORT_M2, NORMAL);
   delay((5 + BatteryDelay) * 1000UL);
-  board.DCMotorPower(PORT_M1, DCMPWR(76));
+  board.DCMotorPower(PORT_M1, DCMPWR(91));
   board.DCMotorPower(PORT_M2, DCMPWR(100));
-  delay((1.7 + BatteryDelay) * 1000UL); // Delivered
+  delay((1.4 + BatteryDelay) * 1000UL); // Delivered
   board.DCMotorControl(PORT_M1, BRAKE);
   board.DCMotorControl(PORT_M2, BRAKE);
   delay(1 * 1000UL);
@@ -110,9 +110,9 @@ void artecRobotMain() {
   board.DCMotorPower(PORT_M1, DCMPWR(90));
   // delay(6 * 1000UL);
   // _func_Package1();
-  // delay(3 * 1000UL);
+  // delay(6 * 1000UL);
   // _func_ForwardBack(3.1);
-  delay(3 * 1000UL);
+  delay(6 * 1000UL);
   _func_LongForward();
 }
 
