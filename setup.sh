@@ -14,6 +14,11 @@ BUILD_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/arduino/studuino-compile-db"
 VERIFY_BUILD_DIR="$BUILD_DIR/verify"
 SMOKE_VERIFY_BUILD_DIR="$BUILD_DIR/verify-studuino-blink"
 SMOKE_SKETCH_DIR="$LIBRARY_SOURCE_DIR/Studuino/example/Blink"
+# arduino-cli requires the main sketch file to match its directory name, but
+# forks are usually cloned as Studuino/. Compile Arduino.ino from a staged
+# Arduino/ directory so the checkout name does not matter.
+SKETCH_FILE="$SCRIPT_DIR/Arduino.ino"
+STAGED_SKETCH_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/arduino/studuino-sketch/Arduino"
 
 FORCE=0
 CLEAN_LIBRARIES=0
@@ -127,7 +132,7 @@ install_packages() {
         info "Skipping Arch package installation."
     else
         require_command pacman
-        local -a packages=(arduino-cli)
+        local -a packages=(arduino-cli jq)
 
         if ((WITH_EDITOR)); then
             packages+=(clang neovim arduino-language-server)
@@ -141,6 +146,7 @@ install_packages() {
     fi
 
     require_command arduino-cli
+    require_command jq
     if ((WITH_EDITOR)); then
         require_command clangd
         require_command nvim
@@ -406,6 +412,19 @@ EOF
     fi
 }
 
+stage_sketch() {
+    [[ -f "$SKETCH_FILE" ]] || die "Sketch not found: $SKETCH_FILE"
+
+    rm -rf -- "$STAGED_SKETCH_DIR"
+    mkdir -p -- "$STAGED_SKETCH_DIR"
+
+    local entry
+    for entry in "$SCRIPT_DIR"/*.{ino,h,hpp,c,cpp,S} "$SCRIPT_DIR/src"; do
+        [[ -e "$entry" ]] || continue
+        ln -s -- "$entry" "$STAGED_SKETCH_DIR/${entry##*/}"
+    done
+}
+
 generate_compile_database() {
     if ((SKIP_COMPILE_DB)); then
         info "Skipping compile_commands.json generation."
@@ -415,11 +434,24 @@ generate_compile_database() {
     mkdir -p -- "$BUILD_DIR"
     info "Generating the Neovim/clangd compilation database."
     if ! run_cli compile --clean --fqbn "$FQBN" --only-compilation-database \
-        --build-path "$BUILD_DIR" "$SCRIPT_DIR"; then
+        --build-path "$BUILD_DIR" "$STAGED_SKETCH_DIR"; then
         die "Could not generate compile_commands.json."
     fi
 
-    cp -- "$BUILD_DIR/compile_commands.json" "$SCRIPT_DIR/compile_commands.json"
+    # Point the generated sketch entry at ./Arduino.ino in this checkout.
+    local generated="$BUILD_DIR/sketch/Arduino.ino.cpp"
+    jq -e --arg src "$generated" 'any(.[]; .file == $src)' \
+        "$BUILD_DIR/compile_commands.json" >/dev/null \
+        || die "Generated compile_commands.json has no entry for $generated."
+    jq --arg src "$generated" --arg dir "$SCRIPT_DIR" '
+        map(.directory = $dir
+            | if .file == $src then
+                .file = "./Arduino.ino"
+                | .arguments |= map(if . == $src
+                    then ("-x", "c++", "-include", "Arduino.h", "./Arduino.ino")
+                    else . end)
+              else . end)
+    ' "$BUILD_DIR/compile_commands.json" >"$SCRIPT_DIR/compile_commands.json"
     info "Wrote $SCRIPT_DIR/compile_commands.json"
 }
 
@@ -442,7 +474,7 @@ verify_setup() {
 
     info "Compiling the project for $FQBN..."
     run_cli compile --clean --fqbn "$FQBN" \
-        --build-path "$VERIFY_BUILD_DIR" "$SCRIPT_DIR"
+        --build-path "$VERIFY_BUILD_DIR" "$STAGED_SKETCH_DIR"
 }
 
 install_packages
@@ -454,6 +486,7 @@ ensure_avr_core
 install_studuino_libraries
 ensure_servo
 ensure_project_files
+stage_sketch
 generate_compile_database
 verify_setup
 
@@ -461,3 +494,4 @@ info "Studuino setup complete."
 info "Compile with: arduino-cli compile"
 info "Check the port with: arduino-cli board list"
 info "Upload after connecting the board with: arduino-cli upload"
+echo "[studuino] Reboot or log out and back in to finish applying serial-port permissions."
