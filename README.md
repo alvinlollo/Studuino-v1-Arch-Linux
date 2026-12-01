@@ -110,6 +110,7 @@ Useful options:
 ├── sketch.yaml                 # arduino-cli project defaults
 ├── .arduino_config.lua         # Arduino-Nvim board/port configuration
 ├── setup.sh                    # Idempotent setup script
+├── arduino-cli.sh              # arduino-cli wrapper for clones not named Arduino/
 ├── compile_commands.json       # Generated locally; not tracked
 ├── hardware/
 │   └── studuino/
@@ -173,25 +174,27 @@ If the port changes, update both `sketch.yaml` and `.arduino_config.lua`, or pas
 Compile the current sketch using the project defaults:
 
 ```bash
-arduino-cli compile
+./arduino-cli.sh compile
 ```
 
 Compile with an explicit target:
 
 ```bash
-arduino-cli compile --fqbn studuino:avr:studuino .
+./arduino-cli.sh compile --fqbn studuino:avr:studuino
 ```
+
+`arduino-cli` only accepts a sketch whose main file matches its folder name, so a plain `arduino-cli compile` works only when the checkout is named `Arduino/`. `arduino-cli.sh` passes the right sketch folder in any clone: the checkout itself when it is named `Arduino/`, otherwise a staged `Arduino/` folder of symlinks under `~/.cache/arduino/studuino-sketch/`. Pass `arduino-cli` options after the subcommand; the script adds the sketch folder last.
 
 Upload using the port from `sketch.yaml`:
 
 ```bash
-arduino-cli upload
+./arduino-cli.sh upload
 ```
 
 Upload with an explicit port:
 
 ```bash
-arduino-cli upload \
+./arduino-cli.sh upload \
   --fqbn studuino:avr:studuino \
   --port /dev/ttyUSB0
 ```
@@ -231,7 +234,7 @@ arduino-cli compile \
   --fqbn studuino:avr:studuino \
   --only-compilation-database \
   --build-path "$build_dir" \
-  .
+  "$(./arduino-cli.sh --stage)"
 
 cp "$build_dir/compile_commands.json" ./compile_commands.json
 ```

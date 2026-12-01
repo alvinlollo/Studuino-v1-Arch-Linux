@@ -47,6 +47,14 @@ saved ---`. Buffers of other directories are never written. The commands take th
 directory from the current window, so one started while the output window has focus now
 falls back to a window showing a file instead of compiling the working directory.
 
+`arduino-cli` only compiles a sketch whose main file matches its folder name, so a clone
+of this repository named `Studuino/` cannot compile `Arduino.ino` directly. When the
+sketch directory contains `arduino-cli.sh`, `:InoCheck`, `:InoUpload`, `:InoUploadSlow`
+and `:InoUploadReset` compile and upload the folder printed by `arduino-cli.sh --stage`:
+the checkout itself when it is named `Arduino/`, otherwise a staged `Arduino/` folder of
+symlinks under `~/.cache/arduino/studuino-sketch/`. Compiler messages then name the
+staged path. `:InoDebugUpload` builds its command later and still uses the checkout.
+
 ## Board Configuration
 
 Edit `.arduino_config.lua` to set your board, port, and baudrate:

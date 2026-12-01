@@ -14,11 +14,10 @@ BUILD_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/arduino/studuino-compile-db"
 VERIFY_BUILD_DIR="$BUILD_DIR/verify"
 SMOKE_VERIFY_BUILD_DIR="$BUILD_DIR/verify-studuino-blink"
 SMOKE_SKETCH_DIR="$LIBRARY_SOURCE_DIR/Studuino/example/Blink"
-# arduino-cli requires the main sketch file to match its directory name, but
-# forks are usually cloned as Studuino/. Compile Arduino.ino from a staged
-# Arduino/ directory so the checkout name does not matter.
-SKETCH_FILE="$SCRIPT_DIR/Arduino.ino"
-STAGED_SKETCH_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/arduino/studuino-sketch/Arduino"
+# arduino-cli requires the main sketch file to match its folder name, but forks
+# are usually cloned as Studuino/. arduino-cli.sh stages Arduino.ino in an
+# Arduino/ folder when the names differ; stage_sketch sets this to that folder.
+SKETCH_DIR=""
 
 FORCE=0
 CLEAN_LIBRARIES=0
@@ -413,16 +412,7 @@ EOF
 }
 
 stage_sketch() {
-    [[ -f "$SKETCH_FILE" ]] || die "Sketch not found: $SKETCH_FILE"
-
-    rm -rf -- "$STAGED_SKETCH_DIR"
-    mkdir -p -- "$STAGED_SKETCH_DIR"
-
-    local entry
-    for entry in "$SCRIPT_DIR"/*.{ino,h,hpp,c,cpp,S} "$SCRIPT_DIR/src"; do
-        [[ -e "$entry" ]] || continue
-        ln -s -- "$entry" "$STAGED_SKETCH_DIR/${entry##*/}"
-    done
+    SKETCH_DIR="$("$SCRIPT_DIR/arduino-cli.sh" --stage)"
 }
 
 generate_compile_database() {
@@ -434,7 +424,7 @@ generate_compile_database() {
     mkdir -p -- "$BUILD_DIR"
     info "Generating the Neovim/clangd compilation database."
     if ! run_cli compile --clean --fqbn "$FQBN" --only-compilation-database \
-        --build-path "$BUILD_DIR" "$STAGED_SKETCH_DIR"; then
+        --build-path "$BUILD_DIR" "$SKETCH_DIR"; then
         die "Could not generate compile_commands.json."
     fi
 
@@ -474,7 +464,7 @@ verify_setup() {
 
     info "Compiling the project for $FQBN..."
     run_cli compile --clean --fqbn "$FQBN" \
-        --build-path "$VERIFY_BUILD_DIR" "$STAGED_SKETCH_DIR"
+        --build-path "$VERIFY_BUILD_DIR" "$SKETCH_DIR"
 }
 
 install_packages
@@ -491,7 +481,7 @@ generate_compile_database
 verify_setup
 
 info "Studuino setup complete."
-info "Compile with: arduino-cli compile"
+info "Compile with: $SCRIPT_DIR/arduino-cli.sh compile"
 info "Check the port with: arduino-cli board list"
-info "Upload after connecting the board with: arduino-cli upload"
+info "Upload after connecting the board with: $SCRIPT_DIR/arduino-cli.sh upload"
 echo "[studuino] Reboot or log out and back in to finish applying serial-port permissions."

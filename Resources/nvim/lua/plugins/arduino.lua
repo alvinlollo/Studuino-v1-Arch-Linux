@@ -207,6 +207,22 @@ return {
       return nil
     end
 
+    -- arduino-cli requires the main sketch file to match its folder name, so a
+    -- Studuino checkout cloned under another name (e.g. `Studuino/` holding
+    -- `Arduino.ino`) does not compile from `%:p:h`. Such checkouts ship
+    -- `arduino-cli.sh`, whose `--stage` prints a folder that does compile.
+    local function staged_sketch_dir(dir)
+      local script = dir .. "/arduino-cli.sh"
+      if vim.fn.executable(script) ~= 1 then
+        return dir
+      end
+      local out = vim.fn.system({ script, "--stage" })
+      if vim.v.shell_error ~= 0 then
+        return nil, vim.trim(out)
+      end
+      return vim.trim(out)
+    end
+
     -- `upload` calls `compile` through the table, so only the outermost wrapper writes
     -- and reports; otherwise the message appears twice.
     local wrapping = false
@@ -223,13 +239,29 @@ return {
           return
         end
         vim.api.nvim_set_current_win(win)
-        write_sketch_buffers(vim.fn.expand("%:p:h"))
+        local dir = vim.fn.expand("%:p:h")
+        write_sketch_buffers(dir)
         if vim.api.nvim_win_is_valid(win) then
           vim.api.nvim_set_current_win(win)
+        end
+        local sketch_dir, err = staged_sketch_dir(dir)
+        if not sketch_dir then
+          gui.show_in_floating_window({ "Error: " .. err })
+          return
+        end
+        -- The commands build their arduino-cli command lines from `expand("%:p:h")`
+        -- before they return, so answer it with the sketch folder for that long.
+        local expand = vim.fn.expand
+        vim.fn.expand = function(expr, ...)
+          if expr == "%:p:h" then
+            return sketch_dir
+          end
+          return expand(expr, ...)
         end
         wrapping = true
         local ok, result = pcall(command, ...)
         wrapping = false
+        vim.fn.expand = expand
         if not ok then
           error(result, 0)
         end
