@@ -1,2 +1,2 @@
 default_fqbn: studuino:avr:studuino
-default_port: /dev/ttyUSB0
+default_port: /dev/ttyUSB2
