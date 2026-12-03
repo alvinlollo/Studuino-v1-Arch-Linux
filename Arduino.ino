@@ -71,7 +71,7 @@ void _func_Package1() { // Stright 1 packae
 
 }
 
-void _func_ForwardBack(float arg_TravelDelay) {
+void _func_ForwardBack() {
   delay(3 * 1000UL);
   board.DCMotorPower(PORT_M1, DCMPWR(92));
   board.DCMotorPower(PORT_M2, DCMPWR(100));
@@ -144,9 +144,9 @@ void _func_LongForward() { // Offset to the left slightly irl
   board.DCMotorControl(PORT_M1, NORMAL);
   board.DCMotorControl(PORT_M2, NORMAL);
   delay((5 + BatteryDelay) * 1000UL);
-  board.DCMotorPower(PORT_M1, DCMPWR(83)); // Reduce to go left 
+  board.DCMotorPower(PORT_M1, DCMPWR(93)); // Reduce to go left 
   board.DCMotorPower(PORT_M2, DCMPWR(100));
-  delay((1.66 + BatteryDelay) * 1000UL); // Delivered
+  delay((1.5 + BatteryDelay) * 1000UL); // Delivered
   board.DCMotorControl(PORT_M1, BRAKE);
   board.DCMotorControl(PORT_M2, BRAKE);
   delay(1 * 1000UL);
@@ -164,7 +164,7 @@ void artecRobotMain() {
   delay(6 * 1000UL);
   _func_Package1();
   delay(6 * 1000UL);
-  _func_ForwardBack;
+  _func_ForwardBack();
   delay(6 * 1000UL);
   _func_LongForward();
 }
