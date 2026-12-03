@@ -57,7 +57,7 @@ void _func_Package1() { // Stright 1 packae
   board.DCMotorPower(PORT_M2, DCMPWR(50));
   board.DCMotorControl(PORT_M1, NORMAL);
   board.DCMotorControl(PORT_M2, NORMAL);
-  delay((1.4 + BatteryDelay) * 1000UL);
+  delay((1.35 + BatteryDelay) * 1000UL);
   board.DCMotorPower(PORT_M2, DCMPWR(100));
   board.DCMotorPower(PORT_M1, DCMPWR(90));
   board.DCMotorControl(PORT_M1, BRAKE);
@@ -67,6 +67,8 @@ void _func_Package1() { // Stright 1 packae
   delay((4 + BatteryDelay) * 1000UL);
   board.DCMotorControl(PORT_M1, BRAKE);
   board.DCMotorControl(PORT_M2, BRAKE);
+  board.Servomotor(PORT_D12, 90); // BRuh forgot to reset
+
 }
 
 void _func_ForwardBack(float arg_TravelDelay) {
