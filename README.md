@@ -1,6 +1,6 @@
 # Studuino on Linux with Neovim
 
-A development template for using the Artec Studuino (ATmega168/328, 3.3 V, 8 MHz) on Arch Linux with `arduino-cli` and optional `clangd`/Neovim tooling.
+A development template for the Studuino Robo 1 robot (Artec Studuino board: ATmega168/328, 3.3 V, 8 MHz) with `arduino-cli` and optional `clangd`/Neovim tooling. Builds use link-time optimization (LTO). `setup.sh` supports Arch Linux only.
 
 This repository contains the Studuino hardware definition, the legacy Studuino libraries, an Arduino CLI setup script, and optional Neovim integration resources.
 
@@ -8,6 +8,7 @@ This repository contains the Studuino hardware definition, the legacy Studuino l
 
 - Manual installation of the checked-in legacy Studuino hardware platform.
 - Arduino CLI project defaults for `studuino:avr:studuino`.
+- Link-time optimization (LTO) for every Studuino build, set in `hardware/studuino/avr/platform.local.txt`.
 - Installation of the checked-in Studuino libraries, including `Servo`.
 - Optional cleanup of unrelated user libraries.
 - A generated, git-ignored `compile_commands.json` for `clangd` and Neovim.
@@ -31,12 +32,12 @@ When creating new programs, ensure the header files for the components you are u
 
 ## Requirements
 
-- Arch Linux or another Linux distribution with `bash`.
-- An Artec Studuino board connected over USB.
+- Linux with `bash`; `setup.sh` supports Arch Linux only.
+- A Studuino Robo 1 robot connected over USB.
 - A user account with permission to use serial devices.
 - Internet access for the initial Arduino CLI core/library installation.
 
-The setup script installs `arduino-cli` by default. On Arch Linux, it can also install editor tooling with `--with-editor`:
+The setup script installs `arduino-cli` and `jq` with `pacman` by default. On Arch Linux, it can also install editor tooling with `--with-editor`:
 
 - `clang` (provides `clangd`)
 - `neovim`
@@ -129,7 +130,7 @@ The Studuino platform is manually installed because it predates the modern Board
 
 ## Board and port configuration
 
-The default target is:
+The Studuino Robo 1 robot uses the Artec Studuino board. The default target is:
 
 ```text
 studuino:avr:studuino
@@ -210,6 +211,18 @@ arduino-cli compile \
   --fqbn studuino:avr:studuino \
   libraries/Studuino/example/Blink
 ```
+
+## Link-time optimization (LTO)
+
+Builds use link-time optimization (LTO), which reduces flash and RAM use. The settings are in `hardware/studuino/avr/platform.local.txt`, which Arduino CLI applies on top of the Artec `platform.txt`. They match the stock `arduino:avr` 1.8.8 platform:
+
+- `-flto` when compiling C and C++ files, plus `-fno-fat-lto-objects` for C.
+- `-flto -fuse-linker-plugin` when linking the `.elf`.
+- `avr-gcc-ar` instead of `avr-ar` for the core archive. Plain `avr-ar` writes no symbol index for LTO objects, so the link fails with ``undefined reference to `main'``.
+
+`setup.sh` installs `platform.local.txt` with the rest of the hardware definition and keeps an existing installation, so run `./setup.sh --force` after pulling a change to the file.
+
+To build without LTO, use the `main-no-LTO` or `Real-Robotics-no-LTO` branch.
 
 ## Neovim and clangd
 
